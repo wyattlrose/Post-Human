@@ -1,7 +1,7 @@
 import { ipcMain, protocol, net } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
-import { db, photosDir } from '../../db.js';
+import { db, photosDir } from '../database/db.js';
 import { ProgressPhotoDTO } from '../../../shared/models/ProgressPhotoDTO.js';
 
 const LANDMARK_COLUMNS: Record<string, string> = {

@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron';
-import { db } from '../../db.js';
+import { db } from '../database/db.js';
 import { PoseDTO } from '../../../shared/models/PoseDTO.js';
 
 export const registerPoseIpc = () => {

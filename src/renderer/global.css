@@ -1,8 +1,8 @@
 :root {
     /* Neutral dark scale: each layer is slightly lighter than the one below it */
-    --bg-color: #121212;
-    --sidebar-bg: #191919;
-    --surface-color: #232323;
+    --bg-color: #090909;
+    --sidebar-bg: #101010;
+    --surface-color: #1a1a1a;
     --selector-bg: #1e3a64; /* Deep blue for selectors, sits between surface and accent */
     --selector-hover: #264a7c;
     --text-primary: #eeeeee;
@@ -23,21 +23,38 @@
 
     /* Shared chart palette: accents, effort types, and neutral rendering roles */
     --chart-accent-color: #4eb6f7;
+    --chart-weight-color: #4dbaff;
+    --chart-nutrition-protein-color: #4dbaff;
+    --chart-nutrition-fat-color: #ffc252;
+    --chart-nutrition-carbs-color: #4be0a4;
+    --chart-heart-awake-color: #40d5e4;
+    --chart-heart-asleep-color: #367bdf;
+    --chart-sleep-light-color: #8fd9ff;
+    --chart-sleep-deep-color: #428ff0;
+    --chart-sleep-rem-color: #42c5ed;
+    --chart-sleep-manual-color: #bd8df5;
+    --chart-sleep-in-bed-color: #c7c7c7;
+    --chart-pressure-hypotension-color: #4eb6f7;
+    --chart-pressure-healthy-color: #11ed7f;
+    --chart-pressure-elevated-color: #ffd034;
+    --chart-pressure-hypertension-color: #ff9f43;
+    --chart-pressure-hypertension-2-color: #ff5d52;
+    --chart-pressure-crisis-color: #ef3457;
     --chart-effort-cut-color: #ff35b3;
     --chart-effort-maintain-color: #fff02e;
     --chart-effort-bulk-color: #11ed7f;
     --chart-effort-unknown-color: var(--text-secondary);
     --chart-neutral-white-rgb: 255, 255, 255;
     --chart-neutral-black-rgb: 0, 0, 0;
-    --chart-grid-rgb: 64, 64, 64;
-    --chart-grid-color: rgba(var(--chart-grid-rgb), 0.5);
-    --chart-axis-color: rgba(var(--chart-neutral-white-rgb), 0.4);
-    --chart-text-color: rgba(var(--chart-neutral-white-rgb), 0.7);
+    --chart-card-background: #141414;
+    --chart-grid-color: rgba(190, 205, 221, 0.12);
+    --chart-text-color: #b4c0ce;
+    --chart-axis-label-color: #e0e8f1;
     --chart-highlight-color: rgb(var(--chart-neutral-white-rgb));
     --chart-highlight-glow: rgba(var(--chart-neutral-white-rgb), 0.65);
     --chart-hover-guide-color: rgba(var(--chart-neutral-white-rgb), 0.55);
-    --chart-tooltip-outline-color: rgba(var(--chart-neutral-white-rgb), 0.04);
-    --chart-tooltip-background-color: #141414;
+    --chart-tooltip-outline-color: rgba(206, 221, 237, 0.24);
+    --chart-tooltip-background-color: #202020;
     --chart-tooltip-shadow-color: rgba(var(--chart-neutral-black-rgb), 0.7);
     --chart-tooltip-text-color: rgb(var(--chart-neutral-white-rgb));
     --chart-effort-label-color: rgba(var(--chart-neutral-white-rgb), 0.85);
@@ -81,4 +98,3 @@ body {
 .interactable-button:hover {
     background-color: var(--accent-hover);
 }
-

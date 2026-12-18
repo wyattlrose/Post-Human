@@ -1,0 +1,9 @@
+.dumbbell-chart .dbc-line {
+    stroke: var(--lc-series-color);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+
+.dumbbell-chart .dbc-point {
+    fill: var(--lc-series-color);
+}

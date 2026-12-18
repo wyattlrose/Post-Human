@@ -1,59 +1,9 @@
+import {DATE_FORMATS, formatDisplayDate, inputDateToTimestamp, parseDisplayDate, timestampToInputDate} from '../../utils/date.js';
+export {formatDisplayDate, parseDisplayDate} from '../../utils/date.js';
+
 export interface DateInputOptions {
     /** Called with the new local-midnight Unix timestamp in seconds, or null when cleared. */
     onChange?: (value: number | null) => void;
-}
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-function localDate(year: number, month: number, day: number): Date | null {
-    if (!Number.isInteger(year) || year < 1 || year > 9999) return null;
-    const date = new Date(0);
-    date.setHours(0, 0, 0, 0);
-    date.setFullYear(year, month, day);
-    if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) return null;
-    return date;
-}
-
-function parseInputDate(value: string): Date | null {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    return match ? localDate(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
-}
-
-function formatInputDate(date: Date): string {
-    if (!Number.isFinite(date.getTime())) return '';
-    const year = date.getFullYear();
-    if (year < 1 || year > 9999) return '';
-    return `${String(year).padStart(4, '0')}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function timestampToInputDate(seconds: number | null | undefined): string {
-    return typeof seconds === 'number' && Number.isFinite(seconds)
-        ? formatInputDate(new Date(seconds * 1000))
-        : '';
-}
-
-function inputDateToTimestamp(value: string): number | null {
-    const date = parseInputDate(value);
-    return date ? Math.floor(date.getTime() / 1000) : null;
-}
-
-/** 'YYYY-MM-DD' → 'DD-MM-YYYY'; '' when empty or malformed. */
-export function formatDisplayDate(iso: string): string {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-    return match ? `${match[3]}-${match[2]}-${match[1]}` : '';
-}
-
-/**
- * 'DD-MM-YYYY' → 'YYYY-MM-DD', or null when it isn't a real date.
- * Also accepts '/', '.' or ' ' as separators and single-digit days/months.
- */
-export function parseDisplayDate(text: string): string | null {
-    const match = /^\s*(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})\s*$/.exec(text);
-    if (!match) return null;
-    const [day, month] = [+match[1], +match[2]];
-    const year = +match[3];
-    if (!localDate(year, month - 1, day)) return null;
-    return `${String(year).padStart(4, '0')}-${pad(month)}-${pad(day)}`;
 }
 
 const CALENDAR_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`;
@@ -90,7 +40,7 @@ export class DateInput {
         this.text = document.createElement('input');
         this.text.type = 'text';
         this.text.className = 'text-input date-input-text';
-        this.text.placeholder = 'DD-MM-YYYY';
+        this.text.placeholder = DATE_FORMATS.inputDisplay;
         this.text.inputMode = 'numeric';
         this.text.autocomplete = 'off';
         this.text.required = input.required;

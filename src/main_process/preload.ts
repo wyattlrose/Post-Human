@@ -10,6 +10,18 @@ contextBridge.exposeInMainWorld('api', {
     deleteProgressPhoto: (photoId: number) => ipcRenderer.invoke('delete-progress-photo', photoId),
     saveProgressPhotos: (photos: any[]) => ipcRenderer.invoke('save-progress-photos', photos),
     getBiometricWeight: () => ipcRenderer.invoke('get-biometric-weight'),
+    getBiometricMeasurements: () => ipcRenderer.invoke('get-biometric-measurements'),
+    saveBiometricMeasurement: (measurement: object) => ipcRenderer.invoke('save-biometric-measurement', measurement),
+    getBiometricBloodPressure: () => ipcRenderer.invoke('get-biometric-blood-pressure'),
+    getBiometricHeartRate: () => ipcRenderer.invoke('get-biometric-heart-rate'),
+    createHeartRateSource: (brand: string, model: string, priority: number) => ipcRenderer.invoke('create-heart-rate-source', brand, model, priority),
+    getBiometricNutrition: () => ipcRenderer.invoke('get-biometric-nutrition'),
+    getBiometricSleep: () => ipcRenderer.invoke('get-biometric-sleep'),
+    onBiometricDataChanged: (callback: (kind: 'weight' | 'nutrition' | 'sleep' | 'bloodPressure' | 'heartRate' | 'measurements') => void) => {
+        const listener = (_event: unknown, kind: 'weight' | 'nutrition' | 'sleep' | 'bloodPressure' | 'heartRate' | 'measurements') => callback(kind);
+        ipcRenderer.on('biometric-data-changed', listener);
+        return () => ipcRenderer.removeListener('biometric-data-changed', listener);
+    },
     getBiometricEfforts: () => ipcRenderer.invoke('get-biometric-efforts'),
     getEffortTypes: () => ipcRenderer.invoke('get-effort-types'),
     createBiometricEffort: (startDate: number, typeKey: number, description: string) => ipcRenderer.invoke('create-biometric-effort', startDate, typeKey, description),
@@ -18,6 +30,10 @@ contextBridge.exposeInMainWorld('api', {
     updateSetting: (section: string, key: string, value: any) => ipcRenderer.invoke('update-setting', section, key, value),
     updatePoseSettings: (poseId: number, settings: any) => ipcRenderer.invoke('update-pose-settings', poseId, settings),
     withingsAuthorize: () => ipcRenderer.invoke('withings-authorize'),
+    syncWithingsOnStartup: () => ipcRenderer.invoke('withings-sync-startup'),
     getWithingsStatus: () => ipcRenderer.invoke('withings-status'),
-    fetchWithingsWeight: () => ipcRenderer.invoke('withings-fetch-weight')
+    fetchWithingsWeight: (startDate: number, selection: {weight: boolean; bloodPressure: boolean; sleep: boolean; heartRate?: boolean}) =>
+        ipcRenderer.invoke('withings-fetch-weight', startDate, selection),
+    saveCronometerCredentials: (username: string, password: string) => ipcRenderer.invoke('cronometer-save-credentials', username, password),
+    importCronometerNutrition: (startDate: string) => ipcRenderer.invoke('cronometer-import-nutrition', startDate)
 });

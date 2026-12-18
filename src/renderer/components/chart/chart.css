@@ -1,0 +1,218 @@
+.chart {
+    --lc-height: 320px;
+    --lc-series-color: var(--chart-accent-color);
+    --lc-grid-color: var(--chart-grid-color);
+    --lc-text-color: var(--chart-text-color);
+    --lc-font-size: 12px;
+
+    display: grid;
+    grid-template-columns: minmax(var(--lc-y-axis-width, 0px), auto) minmax(0, 1fr) var(--lc-legend-width, auto);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "y-axis plot legend"
+        "corner x-axis .";
+    width: 100%;
+    height: var(--lc-height);
+    color: var(--lc-text-color);
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: var(--lc-font-size);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Axes: every tick sits in the same grid cell, so the axis sizes to its widest/tallest label;
+   transforms move them into place without affecting layout. */
+.lc-y-axis,
+.lc-x-axis {
+    display: grid;
+    min-width: 0;
+    min-height: 0;
+}
+
+.lc-y-axis {
+    grid-area: y-axis;
+    padding-right: 10px;
+}
+
+.lc-x-axis {
+    grid-area: x-axis;
+    padding-top: 8px;
+}
+
+.lc-corner {
+    grid-area: corner;
+}
+
+.lc-tick {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+    line-height: 1.25;
+    font-weight: 650;
+    color: var(--chart-axis-label-color);
+}
+
+.lc-y-axis .lc-tick {
+    align-self: start;
+    justify-self: end;
+    text-align: right;
+    transform: translateY(calc(var(--lc-pos) - 50%));
+}
+
+.lc-x-axis .lc-tick {
+    justify-self: start;
+    text-align: center;
+    transform: translateX(calc(var(--lc-pos) - 50%));
+}
+
+/* Plot */
+.lc-plot {
+    grid-area: plot;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    touch-action: none;
+}
+
+.lc-plot::after {
+    position: absolute;
+    inset: 0;
+    border-top: 2px solid var(--lc-grid-color);
+    border-bottom: 2px solid var(--lc-grid-color);
+    box-sizing: border-box;
+    content: '';
+    pointer-events: none;
+}
+
+.lc-svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+}
+
+.lc-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.lc-grid .lc-grid-line {
+    stroke: var(--lc-grid-color);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+
+.lc-grid .lc-horizontal-guide {
+    stroke: var(--lc-guide-color);
+    opacity: 0.55;
+}
+
+.lc-hover-point {
+    fill: var(--chart-highlight-color);
+    stroke: var(--chart-highlight-color);
+    stroke-width: 2;
+    filter: drop-shadow(0 0 2px var(--chart-highlight-glow));
+}
+
+.lc-crosshair {
+    stroke: var(--chart-hover-guide-color);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 3;
+}
+
+.lc-tooltip {
+    position: absolute;
+    transform: translate(-50%, max(calc(-100% - 8px), calc(0px - var(--lc-tooltip-point-y))));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 1px solid var(--chart-tooltip-outline-color);
+    border-radius: 6px;
+    background: var(--chart-tooltip-background-color);
+    box-shadow: 0 8px 24px var(--chart-tooltip-shadow-color), 0 1px 3px var(--chart-tooltip-shadow-color);
+    color: var(--chart-tooltip-text-color);
+    text-align: center;
+    white-space: pre;
+    pointer-events: none;
+    z-index: 1;
+    line-height: 1.3;
+}
+
+.lc-tooltip-x {
+    color: var(--chart-tooltip-date-color);
+}
+
+.lc-tooltip-y {
+    color: var(--chart-tooltip-value-color);
+    font-weight: 650;
+}
+
+.lc-tooltip[hidden],
+.lc-legend[hidden] {
+    display: none;
+}
+
+/* Legend */
+.lc-legend {
+    grid-area: legend;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-left: 16px;
+    overflow-y: auto;
+    font-size: 14px;
+    line-height: 1.25;
+}
+
+.lc-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--chart-axis-label-color);
+    font-weight: 650;
+}
+
+.lc-legend-swatch {
+    width: 16px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--lc-series-color);
+    flex: none;
+}
+
+.bar-chart .lc-legend-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+.range-bar-chart .lc-legend-swatch {
+    width: 8px;
+    height: 16px;
+    border-radius: 2px;
+    margin: 0 2px;
+}
+
+.dumbbell-chart .lc-legend-swatch {
+    position: relative;
+    width: 2px;
+    height: 16px;
+    margin: 0 5px;
+}
+
+.dumbbell-chart .lc-legend-swatch::before,
+.dumbbell-chart .lc-legend-swatch::after {
+    position: absolute;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--lc-series-color);
+    content: '';
+    transform: translateX(-50%);
+}
+
+.dumbbell-chart .lc-legend-swatch::before { top: 0; }
+.dumbbell-chart .lc-legend-swatch::after { bottom: 0; }

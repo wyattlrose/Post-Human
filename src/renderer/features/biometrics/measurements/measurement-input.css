@@ -1,0 +1,36 @@
+.measurements-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 50%;
+    margin-inline: auto;
+}
+
+.measurements-field {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: var(--font-size-sm);
+}
+
+.measurements-pair {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.measurements-input-status {
+    margin: 0;
+    color: var(--chart-pressure-hypertension-2-color);
+}
+
+.measurements-input-status:empty {
+    display: none;
+}
+
+@media (max-width: 480px) {
+    .measurements-pair {
+        flex-direction: column;
+    }
+}

@@ -16,12 +16,26 @@
     <link rel="stylesheet" href="features/progress-photos/progress-photos.css">
     <link rel="stylesheet" href="features/photo-editor/photo-editor.css">
     <link rel="stylesheet" href="features/photo-upload/photo-upload.css">
+    <link rel="stylesheet" href="components/chart/chart.css">
     <link rel="stylesheet" href="components/line-chart/line-chart.css">
+    <link rel="stylesheet" href="components/bar-chart/bar-chart.css">
+    <link rel="stylesheet" href="components/range-bar-chart/range-bar-chart.css">
+    <link rel="stylesheet" href="components/dumbbell-chart/dumbbell-chart.css">
+    <link rel="stylesheet" href="components/modal/modal.css">
     <link rel="stylesheet" href="features/biometrics/biometrics.css">
+    <link rel="stylesheet" href="features/biometrics/measurements/measurement-input.css">
     <link rel="stylesheet" href="features/integrations/integrations.css">
     <link rel="stylesheet" href="features/settings/settings.css">
 </head>
 <body>
+    <dialog id="withings-startup-source-dialog">
+        <form method="dialog">
+            <p id="withings-startup-source-label"></p>
+            <label>Priority <input id="withings-startup-source-priority" type="number" step="1" required></label>
+            <button value="cancel" formnovalidate>Cancel</button>
+            <button value="save">Save</button>
+        </form>
+    </dialog>
     <div id="main-content">
         <div id="progress-photo-dashboard" style="display: none;">
             <h1>Progress Photos</h1>
@@ -183,7 +197,6 @@
     <template id="tpl-biometrics-dashboard">
         <div class="temp-dashboard biometrics-dashboard">
             <h1>Biometrics</h1>
-            <h2>Weight</h2>
             <div class="biometrics-header">
                 <div class="biometrics-periods"></div>
                 <div class="interactable-dropdown-container">
@@ -191,7 +204,17 @@
                     <div class="interactable-dropdown-menu biometrics-effort-menu" style="display:none;"></div>
                 </div>
                 <button type="button" class="interactable-button biometrics-secondary-btn biometrics-new-effort-btn">New Effort</button>
-                <button type="button" class="interactable-button biometrics-secondary-btn biometrics-withings-btn">Withings</button>
+                <div class="biometrics-display-controls">
+                    <label class="biometrics-display-checkbox">
+                        <input type="checkbox" class="biometrics-show-titles" checked disabled>
+                        <span>Show Titles</span>
+                    </label>
+                    <label class="biometrics-height-control">
+                        <span>Chart height <output class="biometrics-height-value">320 px</output></span>
+                        <input type="range" class="biometrics-chart-height" min="160" max="640" step="40" value="320" disabled>
+                    </label>
+                    <span class="biometrics-display-status" role="status" aria-live="polite"></span>
+                </div>
             </div>
             <form class="biometrics-effort-editor" hidden>
                 <div class="biometrics-field">
@@ -212,7 +235,26 @@
                 <button type="submit" class="interactable-button biometrics-effort-create">Create</button>
                 <button type="button" class="interactable-button biometrics-secondary-btn biometrics-effort-cancel">Cancel</button>
             </form>
-            <div class="biometrics-chart"></div>
+            <section class="biometrics-chart-card">
+                <h2 class="biometrics-chart-title">Weight</h2>
+                <div class="biometrics-chart"></div>
+            </section>
+            <section class="biometrics-chart-card">
+                <h2 class="biometrics-chart-title">Nutrition</h2>
+                <div class="biometrics-nutrition-chart"></div>
+            </section>
+            <section class="biometrics-chart-card">
+                <h2 class="biometrics-chart-title">Sleep</h2>
+                <div class="biometrics-sleep-chart"></div>
+            </section>
+            <section class="biometrics-chart-card">
+                <h2 class="biometrics-chart-title">Blood Pressure</h2>
+                <div class="biometrics-blood-pressure-chart"></div>
+            </section>
+            <section class="biometrics-chart-card">
+                <h2 class="biometrics-chart-title">Heart Rate</h2>
+                <div class="biometrics-heart-rate-chart"></div>
+            </section>
         </div>
     </template>
     <template id="tpl-integrations-dashboard">
@@ -232,7 +274,45 @@
                     <label for="withings-api_endpoint" class="interactable-label">API Endpoint</label>
                     <input type="text" id="withings-api_endpoint" class="text-input" autocomplete="off" disabled>
                 </div>
+                <div class="integrations-field">
+                    <label for="withings-start" class="interactable-label">Import start date</label>
+                    <input type="date" id="withings-start" disabled>
+                </div>
+                <fieldset class="integrations-measurements">
+                    <legend class="interactable-label">Measurements to import</legend>
+                    <label><input type="checkbox" id="withings-weight" checked disabled> Weight</label>
+                    <label><input type="checkbox" id="withings-blood-pressure" checked disabled> Blood pressure</label>
+                    <label><input type="checkbox" id="withings-sleep" checked disabled> Sleep</label>
+                    <label><input type="checkbox" id="withings-heart-rate" checked disabled> Heart rate</label>
+                </fieldset>
+                <button type="button" id="withings-import" class="interactable-button" disabled>Import Withings data</button>
+                <p id="withings-import-status" class="integrations-status" role="status" aria-live="polite"></p>
+                <dialog id="withings-source-dialog">
+                    <form method="dialog">
+                        <p id="withings-source-label"></p>
+                        <label>Priority <input id="withings-source-priority" type="number" step="1" required></label>
+                        <button value="cancel" formnovalidate>Cancel</button>
+                        <button value="save">Save</button>
+                    </form>
+                </dialog>
                 <p id="integrations-status" class="integrations-status" aria-live="polite">Loading…</p>
+            </section>
+            <section class="integrations-card">
+                <h2>Cronometer</h2>
+                <div class="integrations-field">
+                    <label for="cronometer-username" class="interactable-label">Email</label>
+                    <input type="email" id="cronometer-username" class="text-input" autocomplete="username" disabled>
+                </div>
+                <div class="integrations-field">
+                    <label for="cronometer-password" class="interactable-label">Password</label>
+                    <input type="text" id="cronometer-password" class="text-input" autocomplete="off" disabled>
+                </div>
+                <div class="integrations-field">
+                    <label for="cronometer-start" class="interactable-label">Import start date</label>
+                    <input type="date" id="cronometer-start" disabled>
+                </div>
+                <button type="button" id="cronometer-import" class="interactable-button" disabled>Import Cronometer data</button>
+                <p id="cronometer-status" class="integrations-status" role="status" aria-live="polite">Loading…</p>
             </section>
         </div>
     </template>

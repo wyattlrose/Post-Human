@@ -1,0 +1,6 @@
+.bar-chart .bc-bar {
+    fill: var(--lc-series-color);
+    stroke: none;
+    /* Snap shared rectangle edges consistently to device pixels to avoid antialiased seams. */
+    shape-rendering: crispEdges;
+}

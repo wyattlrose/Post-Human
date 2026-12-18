@@ -5,7 +5,8 @@ import { registerPhotoProtocol, registerProgressPhotoIpc } from './features/prog
 import { registerPoseIpc } from './features/poses/poses.ipc.js';
 import { registerBiometricsIpc } from './features/biometrics/biometrics.ipc.js';
 import { getSettings, registerSettingsIpc, updateSetting } from './features/settings/settings.js';
-import { closeWithingsCallbackServer, registerWithingsIpc, startWithingsCallbackServer, syncWithingsOnStartup } from './features/withings/withings.ipc.js';
+import { closeWithingsCallbackServer, registerWithingsIpc, startWithingsCallbackServer } from './features/withings/withings.ipc.js';
+import { registerCronometerIpc, syncCronometerOnStartup } from './features/cronometer/cronometer.ipc.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,10 +16,11 @@ registerPoseIpc()
 registerBiometricsIpc()
 registerSettingsIpc()
 registerWithingsIpc()
+registerCronometerIpc()
 
 app.whenReady().then(() => {
     startWithingsCallbackServer()
-    void syncWithingsOnStartup()
+    void syncCronometerOnStartup()
     registerPhotoProtocol()
     createWindow()
 })

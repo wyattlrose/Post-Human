@@ -1,7 +1,7 @@
 import {ipcMain} from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
-import {settingsPath} from '../../db.js';
+import {settingsPath} from '../database/db.js';
 import {Settings, SettingsSection} from '../../../shared/types/index.js';
 
 let settings: Settings | null = null;
@@ -34,7 +34,7 @@ export const updateSetting = <S extends SettingsSection, K extends keyof NonNull
 
 export const registerSettingsIpc = () => {
     ipcMain.handle('get-settings', async () => {
-        return getSettings();
+            return getSettings();
     });
 
     ipcMain.handle('update-setting', async (_event, section: SettingsSection, key: string, value: unknown) => {
@@ -87,7 +87,7 @@ const readSettingsFile = (): Settings => {
         if (fs.existsSync(settingsPath)) {
             const data = fs.readFileSync(settingsPath, 'utf8');
             settings = JSON.parse(data);
-            console.log('Settings:' + settingsPath + ' \n', settings);
+            console.log('Settings loaded from:', settingsPath);
         } else {
             console.log('Settings file not found at:', settingsPath);
         }

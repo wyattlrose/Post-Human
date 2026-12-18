@@ -1,7 +1,7 @@
 import type {BiometricsSettings} from '../../../shared/types/index.js';
 import {DateInput} from '../../components/date-input/date-input.js';
 
-type SettingKey = keyof BiometricsSettings;
+type SettingKey = Exclude<keyof BiometricsSettings, 'showTitles' | 'chartHeight'>;
 
 const settingKeys: SettingKey[] = ['idealBmiUpperBound', 'idealBmiLowerBound', 'height', 'dateOfBirth', 'sex'];
 let activeCleanup: (() => void) | null = null;
