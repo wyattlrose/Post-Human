@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { getSettings, updateSetting } from '../settings/settings.js';
 import { saveWithingsSleep, upsertBiometricBloodPressure, upsertBiometricHeartRate, upsertBiometricWeights } from '../biometrics/biometrics.ipc.js';
 import {db} from '../database/db.js';
-import { buildAuthorizeUrl, CallbackRequestError, WithingsInvalidTokenError, WithingsInvalidRefreshTokenError, extractBloodPressure, extractWeights, extractMeasureHeartRate, getMeasurePages, getSleep, getSleepHeartRate, getEcgHeartRate, requestToken, startCallbackServer, WithingsConfig, WithingsToken } from './withings.server.js';
+import { buildAuthorizeUrl, CallbackRequestError, WithingsInvalidTokenError, WithingsInvalidRefreshTokenError, extractBloodPressure, extractWeights, extractMeasureHeartRate, getMeasurePages, getSleep, getSleepHeartRate, getEcgHeartRate, getIntradayHeartRate, requestToken, startCallbackServer, WithingsConfig, WithingsToken } from './withings.server.js';
 import type {WithingsHeartRateSample} from './withings.server.js';
 import type { Server } from 'node:http';
 import type { WithingsFetchResult, WithingsImportSelection, WithingsStatus } from '../../../shared/types/index.js';
@@ -228,6 +228,9 @@ const syncWeight = (
                         heartRateSaved += saveHeartRate(samples);
                     }
                     for await (const samples of getEcgHeartRate(getConfig(), token, startDate ?? lastUpdate, startedAt)) {
+                        heartRateSaved += saveHeartRate(samples);
+                    }
+                    for await (const samples of getIntradayHeartRate(getConfig(), token, startDate ?? lastUpdate, startedAt)) {
                         heartRateSaved += saveHeartRate(samples);
                     }
                 }

@@ -18,7 +18,9 @@ latest.setDate(latest.getDate() - 7);
 const start = Math.floor(latest.getTime() / 1000);
 globalThis.fetch = async (url, options) => {
     const params = new URLSearchParams(options.body);
-    const body = String(url).endsWith('/v2/heart')
+    const body = params.get('action') === 'getintradayactivity'
+        ? {series: {[start + 20]: {heart_rate: 81, model: 'Activite Steel HR'}}}
+        : String(url).endsWith('/v2/heart')
         ? {series: [{timestamp: start + 10, model: 94, heart_rate: 80}]}
         : String(url).endsWith('/v2/sleep')
         ? {series: [{model: 'Sleep', hr: {[Number(params.get('startdate')) + 10]: 55}}]}
@@ -37,9 +39,14 @@ result = await run();
 assert.equal(result.missingHeartRateModel, 'Model ID 94');
 assert.equal(handlers.get('create-heart-rate-source')(null, 'Withings', 'Model ID 94', 3), true);
 result = await run();
+assert.equal(result.missingHeartRateModel, 'Activite Steel HR');
+assert.equal(handlers.get('create-heart-rate-source')(null, 'Withings', 'Activite Steel HR', 4), true);
+result = await run();
 assert.equal(result.success, true);
 assert.deepEqual({...database.db.prepare('SELECT RATE, SOURCE FROM BIOMETRIC_HEART_RATE WHERE DATE = ?').get(start + 10)},
     {RATE: 80, SOURCE: 3});
+assert.deepEqual({...database.db.prepare('SELECT RATE, SOURCE FROM BIOMETRIC_HEART_RATE WHERE DATE = ?').get(start + 20)},
+    {RATE: 81, SOURCE: 4});
 assert.equal((await handlers.get('get-biometric-heart-rate')()).length > 0, true);
 rmSync(database.settingsPath, {force: true});
 database.cleanup();

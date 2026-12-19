@@ -2,6 +2,14 @@
 
 ### Behavior
 
+#### Intraday Heart-Rate Import
+
+When heart rate is selected for sync, request `getintradayactivity` with `data_fields=heart_rate`
+for the sync range in windows of at most 24 hours. Import timestamp-keyed `heart_rate` values using
+the reported string model and the same source-priority handling as other heart-rate readings.
+Save each window before requesting the next; failures leave the shared cursor unchanged and rejected
+tokens use the existing refresh and retry flow.
+
 #### API Rate Limit
 
 All Withings API requests, including token, measurement, and sleep requests, share one process-wide queue. Start requests at least 600 milliseconds apart, including when different imports or authentication operations run concurrently.
@@ -9,7 +17,7 @@ All Withings API requests, including token, measurement, and sleep requests, sha
 #### Token Refresh Logic
 
 On the startup call for withings data, if the token is expired then it can be refreshed on startup.
-If a measurement, sleep, or sleep-heart-rate request rejects an access token (HTTP 401 or a
+If a measurement, sleep, sleep-heart-rate, ECG, or intraday request rejects an access token (HTTP 401 or a
 Withings invalid-token response), refresh using the stored refresh token even when the locally
 stored expiry is in the future, then retry the import once with the original time bounds and
 selection. Do not retry other failures or loop on a second rejection. Apply this to automatic and
@@ -69,9 +77,9 @@ Import instantaneous heart-rate readings from the user's Withings sleep monitor 
 
 Sources are not predefined. Prompt the user for a priority when an unrecognized source is found; do not save its readings until a source and its priority are known. If source identification or priority assignment cannot be completed, do not report that portion of the import as successful or advance the shared `lastUpdate` past unimported heart-rate data. Previously committed data may remain, consistent with the existing incremental import behavior.
 
-The exact Withings endpoints, instantaneous sample fields, permissions, and handling of delayed samples remain to be verified against current documentation and actual responses for both devices before implementation. In particular, Heart v2 `get` retrieves ECG signals and Heart v2 `list` lists ECG records, so neither should be assumed to provide the desired general-purpose heart-rate time series. Do not infer the physical device from an endpoint alone if the endpoint can return data from multiple devices. Do not fabricate a model or source attribution when the response does not establish it.
+Handling of delayed samples remains to be verified. Heart v2 `get` retrieves ECG signals and Heart v2 `list` lists ECG records, so neither should be assumed to provide the desired general-purpose heart-rate time series. Do not infer the physical device from an endpoint alone if the endpoint can return data from multiple devices. Do not fabricate a model or source attribution when the response does not establish it.
 
-For manual and automatic imports, request measure type 11 and sleep `get` with `data_fields=hr`, using 24-hour sleep windows and persisting each successfully processed page or window. On discovery of a model without a priority, prompt for an integer priority, save the source, and retry the import without advancing the cursor first. The automatic prompt is available regardless of the current page. Cancellation, closing the window, a missing model, or another failure leaves the shared cursor unchanged. Manual retries use the selected range; automatic retries use the unchanged `lastUpdate`. Do not import activity samples.
+For manual and automatic imports, request measure type 11 and sleep `get` with `data_fields=hr`, using 24-hour sleep windows and persisting each successfully processed page or window. On discovery of a model without a priority, prompt for an integer priority, save the source, and retry the import without advancing the cursor first. The automatic prompt is available regardless of the current page. Cancellation, closing the window, a missing model, or another failure leaves the shared cursor unchanged. Manual retries use the selected range; automatic retries use the unchanged `lastUpdate`. Import only heart rate from intraday activity.
 
 When heart rate is selected, also request Heart v2 `list` over the selected measurement-date range,
 following every `more`/`offset` page and saving each page before fetching the next. Import the

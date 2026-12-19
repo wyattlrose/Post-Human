@@ -118,6 +118,48 @@ export interface WithingsHeartRateSample {
     model: string;
 }
 
+/** Extract timestamp-keyed intraday readings, retaining the reported device model. */
+export function extractIntradayHeartRate(series: unknown): WithingsHeartRateSample[] {
+    if (!series || typeof series !== 'object' || Array.isArray(series)) throw new Error('Invalid Withings intraday series.');
+    const samples: WithingsHeartRateSample[] = [];
+    for (const [timestamp, value] of Object.entries(series)) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid Withings intraday record.');
+        const item = value as Record<string, unknown>;
+        if (item.heart_rate === undefined || item.heart_rate === null) continue;
+        const date = Number(timestamp);
+        if (!/^\d+$/.test(timestamp) || !Number.isSafeInteger(date) ||
+            typeof item.heart_rate !== 'number' || !Number.isFinite(item.heart_rate) || item.heart_rate <= 0 ||
+            typeof item.model !== 'string' || !item.model.trim()) {
+            throw new Error('Invalid Withings intraday heart-rate measurement or model.');
+        }
+        samples.push({date, rate: item.heart_rate, brand: 'Withings', model: item.model.trim()});
+    }
+    return samples;
+}
+
+/** Fetch intraday heart rate in windows of at most 24 hours. */
+export async function* getIntradayHeartRate(
+    config: WithingsConfig, accessToken: string, startDate: number, endDate: number
+): AsyncGenerator<WithingsHeartRateSample[]> {
+    const endpoint = `${config.apiEndpoint.replace(/\/+$/, '')}/v2/measure`;
+    for (let start = startDate; start < endDate; start += 86_400) {
+        const end = Math.min(start + 86_400, endDate);
+        console.log(`[Withings] Intraday heart-rate request: ${formatUtcTimestamp(start)} to ${formatUtcTimestamp(end)}.`);
+        const response = await withingsFetch(endpoint, {
+            method: 'POST',
+            headers: {Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/x-www-form-urlencoded'},
+            body: new URLSearchParams({
+                action: 'getintradayactivity', startdate: String(start), enddate: String(end), data_fields: 'heart_rate'
+            })
+        });
+        await checkDataHttpResponse(response, 'intraday activity');
+        const result = await response.json() as {status?: number; error?: string; body?: {series?: unknown}};
+        checkInvalidToken(result.status, result.error, 'Withings intraday activity request rejected the access token.');
+        if (result.status !== 0) throw new Error(result.error || `Withings intraday activity request failed with status ${result.status}`);
+        yield extractIntradayHeartRate(result.body?.series).filter(sample => sample.date >= start && sample.date < end);
+    }
+}
+
 /** ECG list identifies devices by numeric model ID rather than a model name. */
 export function extractEcgHeartRate(series: unknown): WithingsHeartRateSample[] {
     if (!Array.isArray(series)) throw new Error('Invalid Withings ECG series.');

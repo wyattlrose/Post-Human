@@ -16,7 +16,9 @@ export const withingsFetch: typeof fetch = async (input, init) => {
             // An unparseable OAuth response could contain credentials in an unknown format.
             if (/\/v2\/oauth2\/?$/.test(url.pathname)) body = '[unparseable OAuth response redacted]';
         }
-        console.log(`[Withings] ${url.pathname} HTTP ${response.status} response:`, JSON.stringify(body));
+        const action = init?.body instanceof URLSearchParams ? init.body.get('action') : null;
+        console.log(`[Withings] ${url.pathname}${action ? ` (${action})` : ''} HTTP ${response.status} response:`,
+            JSON.stringify(body, null, action === 'getintradayactivity' ? 2 : undefined));
     } catch (error) {
         console.warn(`[Withings] ${url.pathname} HTTP ${response.status} response could not be logged:`, error);
     }
