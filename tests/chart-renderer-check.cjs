@@ -48,7 +48,8 @@ app.whenReady().then(async () => {
                 new BarChart(dashboard.querySelector('.biometrics-nutrition-chart')),
                 new RangeBarChart(dashboard.querySelector('.biometrics-sleep-chart')),
                 new DumbbellChart(dashboard.querySelector('.biometrics-blood-pressure-chart')),
-                new LineChart(dashboard.querySelector('.biometrics-heart-rate-chart'))
+                new LineChart(dashboard.querySelector('.biometrics-awake-heart-rate-chart')),
+                new LineChart(dashboard.querySelector('.biometrics-asleep-heart-rate-chart'))
             ];
             try {
                 line.chart.setData([{x: 1000000, y: 10}, {x: 2000000, y: 20}]);
@@ -102,6 +103,15 @@ app.whenReady().then(async () => {
                 const loneHeart = heart.chart.element.querySelector('.biometrics-heart-rate-awake .lc-point');
                 assert(loneHeart && getComputedStyle(loneHeart).fill === 'rgb(64, 213, 228)',
                     'single heart-rate reading must be visible in its series color');
+                heart.chart.setData([{id: 'gaps', maxGap: 100, points: [
+                    {x: 1000000, y: 70}, {x: 1000100, y: 72}, {x: 1000201, y: 74},
+                    {x: 1000402, y: 76}
+                ]}]);
+                const gapPath = heart.chart.element.querySelector('.lc-line').getAttribute('d');
+                assert((gapPath.match(/M/g) || []).length === 3 && (gapPath.match(/L/g) || []).length === 1,
+                    'line gaps must break only when greater than maxGap');
+                assert(heart.chart.element.querySelectorAll('.lc-point').length === 2,
+                    'isolated gap segments must have visible points');
                 const guide = line.chart.element.querySelector('.lc-horizontal-guide');
                 assert(guide && getComputedStyle(guide).stroke === 'rgb(17, 237, 127)', 'horizontal guide color missing');
                 assert(Number(getComputedStyle(guide).opacity) > 0 && Number(getComputedStyle(guide).opacity) < 1,
@@ -150,7 +160,17 @@ app.whenReady().then(async () => {
                 const header = dashboard.querySelector('.biometrics-header');
                 const weightTitle = dashboard.querySelector('.biometrics-chart-title');
                 const cards = [...dashboard.querySelectorAll('.biometrics-chart-card')];
-                assert(cards.length === 5, 'chart cards missing');
+                assert(cards.length === 6, 'chart cards missing');
+                const cardRects = cards.map(card => card.getBoundingClientRect());
+                assert(cardRects[0].left === cardRects[1].left && cardRects[1].left === cardRects[2].left &&
+                    cardRects[3].left === cardRects[4].left && cardRects[4].left === cardRects[5].left &&
+                    cardRects[3].left > cardRects[0].left &&
+                    [0, 1, 2].every(i => cardRects[i].top === cardRects[i + 3].top),
+                    'biometrics charts are not arranged in two columns of three rows');
+                dashboard.classList.add('measurements-dashboard');
+                assert(getComputedStyle(dashboard.querySelector('.biometrics-charts-grid')).display === 'none',
+                    'biometrics charts must remain hidden on the measurements page');
+                dashboard.classList.remove('measurements-dashboard');
                 const settingsTemplate = document.querySelector('#tpl-settings-dashboard').content;
                 const heightSlider = header.querySelector('.biometrics-chart-height');
                 assert(header.querySelector('.biometrics-show-titles').type === 'checkbox', 'title checkbox missing');
@@ -166,6 +186,10 @@ app.whenReady().then(async () => {
                 const titleHeight = weightTitle.getBoundingClientRect().height;
                 const cardHeight = cards[0].getBoundingClientRect().height;
                 dashboardCharts[1].setData([{id: 'a', points: [{x: 1000000, y: 500}]}]);
+                const visibleTicks = [...dashboardCharts[1].element.querySelectorAll('.lc-y-axis .lc-tick')];
+                const visibleTickTop = Math.min(...visibleTicks.map(tick => tick.getBoundingClientRect().top));
+                assert(visibleTicks.length > 0 && visibleTickTop > cards[1].querySelector('.biometrics-chart-title').getBoundingClientRect().bottom,
+                    'top y-axis tick overlaps the chart title');
                 dashboard.classList.add('hide-chart-titles');
                 assert(getComputedStyle(weightTitle).display === 'none', 'chart title is not hidden');
                 assert(cards[0].getBoundingClientRect().height < cardHeight - titleHeight + 8, 'hidden title leaves excessive vertical space');
@@ -193,7 +217,7 @@ app.whenReady().then(async () => {
                 assert(parseFloat(getComputedStyle(weightTitle).marginLeft) === 0, 'chart title is not at the card left edge');
                 assert([...dashboard.querySelectorAll('.biometrics-chart-title')].every(title => !title.textContent.includes('(')),
                     'chart title contains a unit hint');
-                assert(parseFloat(getComputedStyle(weightTitle).marginBottom) <= 2, 'chart title is too far from the chart');
+                assert(parseFloat(getComputedStyle(weightTitle).marginBottom) === 16, 'chart title spacing is incorrect');
                 assert(!!(header.compareDocumentPosition(weightTitle) & Node.DOCUMENT_POSITION_FOLLOWING),
                     'shared controls do not precede the weight title');
                 assert(!dashboard.querySelector('.biometrics-nutrition-description'), 'nutrition description remains');

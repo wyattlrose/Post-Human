@@ -9,17 +9,22 @@ export {EFFORT_MARKER_HOVER_DISTANCE} from '../chart/chart.js';
 export interface LineChartOptions extends Omit<ChartOptions, 'onRender'> {
     /** Colored horizontal guides at y values, replacing matching grid lines. */
     horizontalGuides?: HorizontalGuide[];
+    /** Show all markers when the total point count across series is below this value. */
+    showPointsBelow?: number;
     onRender?: (chart: LineChart) => void;
 }
 
 export class LineChart extends Chart {
     private readonly horizontalGuides: HorizontalGuide[];
+    private readonly showPointsBelow: number;
 
     protected get renderEmptyAxes(): boolean { return true; }
 
     constructor(container: HTMLElement, options: LineChartOptions = {}) {
         super(container, {...options, onRender: options.onRender ? chart => options.onRender!(chart as LineChart) : undefined});
         this.horizontalGuides = options.horizontalGuides ?? [];
+        this.showPointsBelow = Number.isFinite(options.showPointsBelow) && options.showPointsBelow! > 0
+            ? options.showPointsBelow! : 0;
     }
 
     protected getHorizontalGuides(): readonly HorizontalGuide[] {
@@ -27,16 +32,21 @@ export class LineChart extends Chart {
     }
 
     protected renderSeries(sx: Scale, sy: Scale) {
-        const {showPoints} = this.options;
+        const showPoints = this.options.showPoints ||
+            this.series.reduce((count, series) => count + series.points.length, 0) < this.showPointsBelow;
         this.series.forEach(s => {
             if (!s.points.length) return;
             const g = this.createSeriesGroup(s);
-            const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x)},${sy(p.y)}`).join(' ');
+            const disconnected = (i: number) => i === 0 ||
+                (s.maxGap !== undefined && s.points[i].x - s.points[i - 1].x > s.maxGap);
+            const d = s.points.map((p, i) => `${disconnected(i) ? 'M' : 'L'}${sx(p.x)},${sy(p.y)}`).join(' ');
             g.appendChild(createSvg('path', {d, class: 'lc-line'}));
-            // A path containing only a move command is invisible, even with a stroke.
-            if (showPoints || s.points.length === 1) {
-                s.points.forEach(p => g.appendChild(createSvg('circle', {class: 'lc-point', cx: sx(p.x), cy: sy(p.y), r: 2.5})));
-            }
+            // Isolated move commands are invisible without a marker.
+            s.points.forEach((p, i) => {
+                if (showPoints || (disconnected(i) && (i === s.points.length - 1 || disconnected(i + 1)))) {
+                    g.appendChild(createSvg('circle', {class: 'lc-point', cx: sx(p.x), cy: sy(p.y), r: 2.5}));
+                }
+            });
             this.seriesLayer.appendChild(g);
         });
 

@@ -2,8 +2,21 @@
     padding: 2.5px 20px 20px;
 }
 
-.measurements-dashboard > .biometrics-chart-card {
+.measurements-dashboard > .biometrics-charts-grid {
     display: none;
+}
+
+.biometrics-charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    gap: 0.75rem;
+}
+
+.biometrics-charts-grid > .biometrics-chart-card {
+    min-width: 0;
+    margin-bottom: 0;
 }
 
 .measurements-grid {
@@ -53,7 +66,7 @@
 
 .biometrics-chart-title {
     position: relative;
-    margin: 0 0 0.125rem;
+    margin: 0 0 1rem;
     font-size: 1.25rem;
     font-family: system-ui, -apple-system, sans-serif;
     font-weight: 650;
@@ -299,6 +312,14 @@
 
 .biometrics-heart-rate-asleep {
     --lc-series-color: var(--chart-heart-asleep-color);
+}
+
+.biometrics-heart-rate-raw .lc-line {
+    opacity: 0.5;
+}
+
+.biometrics-heart-rate-average .lc-line {
+    stroke-width: 3;
 }
 
 .biometrics-pressure-hypotension {

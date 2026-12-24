@@ -58,8 +58,12 @@ editing that efforts settings.
 
 ### Weight Chart
 
-Below the header should be the weight chart. This should span the full horizontal width of its available space. Use compact chart titles and no subtitles or
-chart descriptions.
+Show markers for every displayed weight reading when fewer than 14 readings are in the selected
+range; otherwise hide markers except for isolated readings and hover highlights.
+
+Below the header, arrange the six charts in two equal-width columns and three rows. The left column
+contains Weight, Nutrition, and Sleep; the right column contains Blood Pressure, Awake Heart Rate,
+and Asleep Heart Rate. Use compact chart titles and no subtitles or chart descriptions.
 
 All charts use the same 56px minimum y-axis column width and shared right-side legend column so their plot areas and shared time axes align. Legends sit to the
 right of plots, ordered vertically.
@@ -71,7 +75,7 @@ edge. Apply and save the slider on committed changes rather than every drag even
 values and show an error if saving fails.
 
 Place each chart and its title in a rounded, shadowed card with a dark background distinct from the page and no outline. The inner plot has square corners and
-shares the card background. Place titles at the top left of their cards, with a small consistent gap above the chart and its legend. Do not include units in
+shares the card background. Place titles at the top left of their cards, with a 1rem gap above the chart and its legend so the top y-axis tick clears the title. Do not include units in
 chart titles or add axis labels. Use a coherent per-chart palette; distinguish the solid Awake and Asleep heart-rate lines by color, using deeper blue for
 Asleep.
 
@@ -133,21 +137,39 @@ Color each pair by these categories:
 
 If categories overlap, crisis takes precedence, followed by hypotension, hypertension 2, hypertension, elevated, then healthy.
 
-### Heart Rate Chart
+### Awake Heart Rate Chart
 
-Below blood pressure, display heart-rate readings in two labelled line-chart series, Awake and Asleep, using the shared date range and y-axis column width.
-Classify each reading as Asleep if its timestamp is in a Light, Deep, REM, or Manual sleep interval; otherwise classify it as Awake. Intervals include their
-start and exclude their end, and overlapping intervals never duplicate a reading. Use the original sleep timestamps, including intervals that start outside the
-selected range. Reclassify heart rate when sleep data changes. Include heart rate in the lifetime range and display bpm in the hover tooltip.
+Display only waking heart rate readings.
+Classify each reading as Asleep if its timestamp is in a Light, Deep, REM, or Manual sleep interval; otherwise classify it as Awake.
 
-Use an automatically sized whole-number y-axis interval in multiples of 10 bpm. Draw in-range horizontal guides at 60, 80, and 100 bpm in semi-transparent
-green, yellow, and red, respectively, including when they fall between ticks. Retain distinct colors for the Awake and Asleep lines.
+#### Series
+The first series will attempt to show as close to raw heart rate data as can be rendered.
+* At 94 days and under, raw data
+* At 94 to 365 days, hourly averages
+* At over 365 days, daily average
 
-For each series independently, for a displayed range of at most 84 days, plot raw readings. For ranges over 84 through 90 days, use 1-day intervals; over 90
-through 365 days, use 3-day intervals; over 365 days, use 7-day intervals. All averaged views use consecutive non-overlapping intervals of 86,400 seconds per
-day, anchored to the selected range's start and shared by both series. Calculate each average from all of that series' recorded readings in the interval,
-without treating missing days as zero. Intervals include their start and exclude their end except that the final interval includes the selected end. Emit one
-point at the interval midpoint for each series with readings; the final interval may be shorter. Do not change stored readings.
+The second series will be a contextual moving average:
+* Under 28 days, do not have a moving average series
+* For ranges over 28 through 94 days, use 1-day interval averages
+* Over 94 through 365 days, use 3-day interval averages
+* Over 365 days, use 7-day interval averages
+
+##### Data Gaps
+* The raw data series should not connect gaps in data if they are greater than 36 hours apart.
+* The moving average series should not connect gaps in data if they are greater than 3x the computed interval apart.
+
+#### Y-Axis
+* The unit is beats per minute.
+* The auto-sized interval used should be a multiple of 10.
+* Draw in-range horizontal guides at 60, 80, and 100 bpm in semi-transparent colored lines that are green, yellow, and red respectively.
+
+### Asleep Heart Rate Chart
+Display only asleep heart rate readings.
+Classify each reading as Asleep if its timestamp is in a Light, Deep, REM, or Manual sleep interval; otherwise classify it as Awake.
+The sleep heart rate chart should have the same display logic defined for the awake heart rate chart unless defined otherwise.
+
+#### Y-Axis
+* Draw in-range horizontal guides at 40-60 bpm in semi-transparent colored lines that are green and yellow respectively.
 
 ## Component Details
 

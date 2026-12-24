@@ -35,7 +35,8 @@ app.whenReady().then(async () => {
             requests.heartRate[0].resolve([{date, rate: 70, source: 1}]);
             await tick();
             assert(weightStatus().hidden, 'weight did not finish independently');
-            assert(!status('sleep-chart').hidden && !status('heart-rate-chart').hidden,
+            assert(!status('sleep-chart').hidden && !status('awake-heart-rate-chart').hidden &&
+                !status('asleep-heart-rate-chart').hidden,
                 'sleep or heart rate finished before sleep classification data');
             assert(dashboard.querySelector('.biometrics-chart .lc-line'), 'weight did not render while sleep was pending');
             notify('weight');
@@ -53,18 +54,19 @@ app.whenReady().then(async () => {
             await loaded;
             await tick();
             assert(status('nutrition-chart').textContent.includes('Could not load'), 'query failure was not reported');
-            assert(status('heart-rate-chart').hidden, 'heart rate did not finish after sleep loaded');
+            assert(status('awake-heart-rate-chart').hidden && status('asleep-heart-rate-chart').hidden,
+                'heart rate did not finish after sleep loaded');
             assert(dashboard.isConnected, 'dashboard removed during the test');
-            assert(dashboard.querySelector('.biometrics-heart-rate-chart .biometrics-heart-rate-asleep .lc-line'),
+            assert(dashboard.querySelector('.biometrics-asleep-heart-rate-chart .biometrics-heart-rate-asleep .lc-line'),
                 'heart rate was not classified using sleep');
-            assert(dashboard.querySelector('.biometrics-heart-rate-chart .biometrics-heart-rate-asleep .lc-point'),
+            assert(dashboard.querySelector('.biometrics-asleep-heart-rate-chart .biometrics-heart-rate-asleep .lc-point'),
                 'a single asleep heart-rate reading is not visible');
             notify('sleep');
             requests.sleep[1].resolve([]);
             await tick();
-            assert(dashboard.querySelector('.biometrics-heart-rate-chart .biometrics-heart-rate-awake .lc-line'),
+            assert(dashboard.querySelector('.biometrics-awake-heart-rate-chart .biometrics-heart-rate-awake .lc-line'),
                 'sleep import did not reclassify heart rate');
-            assert(dashboard.querySelector('.biometrics-heart-rate-chart .biometrics-heart-rate-awake .lc-point'),
+            assert(dashboard.querySelector('.biometrics-awake-heart-rate-chart .biometrics-heart-rate-awake .lc-point'),
                 'a single awake heart-rate reading is not visible');
             notify('heartRate');
             requests.heartRate[1].resolve([{date, rate: 90, source: 1}]);

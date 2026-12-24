@@ -30,6 +30,9 @@ The chart consists of a y-axis on the left, the plot area, an x-axis along the b
 - Highlighted points are solid white dots with a subtle light glow, matching white fill and stroke, and the same size as unhighlighted points.
 - A series containing one point always shows its point marker, even when `showPoints` is disabled;
   otherwise a single-point line would be invisible. Apply this independently to each series.
+- `showPointsBelow` optionally shows all point markers when the total number of supplied points
+  across series is strictly below the configured threshold, even if `showPoints` is false.
+  `showPoints: true` continues to show all points regardless of the threshold.
 
 #### Color palette
 
@@ -69,15 +72,23 @@ The chart consists of a y-axis on the left, the plot area, an x-axis along the b
 - `LineChartOptions.series` supplies the initial data as an array of point arrays, with each inner array representing one series; x values are Unix epoch seconds. All x-axis tick and date-formatting logic lives within the chart.
 - Y-axis scaling is contextual and is configured through `LineChartOptions`: `yMinimumRange`, `yMaximumRange`, `yDecimalPlaces`, and `yMinimumUnitInterval`.
 - `horizontalGuides` accepts y values and CSS colors; out-of-range guides are not drawn.
+- A series may specify `maxGap` in x-axis units; consecutive points farther apart begin a new
+  line segment. Isolated points remain visible even when ordinary point markers are disabled.
 - Empty-axis defaults and explicit x-domain precedence are described in the shared chart spec.
 
 ### Components
 
-#### X-axis ticks
+#### X-Axis
 
+##### Ticks
 - Clamp visible date domains to 7–29120 days.
-- Generate ticks at seven-day multiples from 7 to 364 days, aiming for no more than 14 intervals; the maximum date range can exceed that target because the interval is capped at 364 days.
-- Do not aggregate line-chart readings for displayed ranges of 84 days or less.
+- At or below 14 days of data, display ticks and labels for each day
+- Greater 14 days of data, generate ticks using a unit thats a multiple of 7. Aim for a unit that leads to no more than 14 intervals/ticks displayed on the X-Axis. The maximum date range can exceed that target because the interval is capped at 364 days.
+- The minimum and maximum interval are 7 and 364 days respectively. 
+
+##### Labels
+- At less than 6 months of data, the date label should only include month and day.
+- At greater than 6 months of data, the date label should include the year.
 
 #### Y-axis ticks
 

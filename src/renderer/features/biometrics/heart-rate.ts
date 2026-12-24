@@ -4,7 +4,7 @@ import type {LineChartPoint, LineChartSeries} from '../../components/line-chart/
 const DAY = 86_400;
 
 /** Classify by actual sleep intervals, independently of their chart representation. */
-export function heartRateSeries(readings: BiometricHeartRate[], sleep: BiometricSleep[], start: number, end: number): LineChartSeries[] {
+export function heartRateSeries(readings: BiometricHeartRate[], sleep: BiometricSleep[], start: number, end: number): {awake: LineChartSeries[]; asleep: LineChartSeries[]} {
     const intervals = sleep.filter(item => item.type >= 1 && item.type <= 4 && Number.isInteger(item.type) &&
         Number.isFinite(item.start) && Number.isFinite(item.end) && item.end > item.start)
         .sort((a, b) => a.start - b.start);
@@ -19,28 +19,46 @@ export function heartRateSeries(readings: BiometricHeartRate[], sleep: Biometric
         }
         (reading.date < latestEnd ? asleep : awake).push(reading);
     }
-    return [
-        {id: 'awake', label: 'Awake', className: 'biometrics-heart-rate-awake', points: heartRatePoints(awake, start, end)},
-        {id: 'asleep', label: 'Asleep', className: 'biometrics-heart-rate-asleep', points: heartRatePoints(asleep, start, end)}
-    ];
+    const makeSeries = (items: BiometricHeartRate[], kind: 'awake' | 'asleep'): LineChartSeries[] => {
+        const points = heartRatePoints(items, start, end);
+        const interval = heartRateInterval(start, end);
+        const days = (end - start) / DAY;
+        const detailStep = days <= 94 ? 0 : days <= 365 ? 3600 : DAY;
+        const result: LineChartSeries[] = [{
+            id: `${kind}-raw`, label: detailStep === 0 ? 'Readings' : detailStep === DAY ? 'Daily average' : 'Hourly average',
+            className: `biometrics-heart-rate-${kind} biometrics-heart-rate-raw`,
+            points: detailStep ? heartRateAverages(points, start, end, detailStep) : points, maxGap: 36 * 3600
+        }];
+        if (interval) result.push({
+            id: `${kind}-average`, label: `${interval}-day average`,
+            className: `biometrics-heart-rate-${kind} biometrics-heart-rate-average`,
+            points: heartRateAverages(points, start, end, interval * DAY), maxGap: 3 * interval * DAY
+        });
+        return result;
+    };
+    return {awake: makeSeries(awake, 'awake'), asleep: makeSeries(asleep, 'asleep')};
 }
 
-/** Average readings in range-dependent windows for longer views. */
+/** Select the raw readings used for both display and interval averages. */
 export function heartRatePoints(readings: BiometricHeartRate[], start: number, end: number): LineChartPoint[] {
-    const days = (end - start) / DAY;
-    const window = days <= 84 ? 0 : days <= 90 ? 1 : days <= 365 ? 3 : 7;
-    const visible = readings.filter(reading => Number.isFinite(reading.date) && Number.isFinite(reading.rate) &&
-        reading.date >= start && reading.date <= end).sort((a, b) => a.date - b.date);
-    if (!window) return visible.map(reading => ({x: reading.date, y: reading.rate}));
+    return readings.filter(reading => Number.isFinite(reading.date) && Number.isFinite(reading.rate) &&
+        reading.date >= start && reading.date <= end).sort((a, b) => a.date - b.date)
+        .map(reading => ({x: reading.date, y: reading.rate}));
+}
 
-    // Anchor both series to the same selected range, not to their first reading.
-    const step = window * DAY;
+function heartRateInterval(start: number, end: number): number {
+    const days = (end - start) / DAY;
+    return days <= 28 ? 0 : days <= 94 ? 1 : days <= 365 ? 3 : 7;
+}
+
+/** Average readings in non-overlapping intervals anchored to the selected range. */
+function heartRateAverages(points: LineChartPoint[], start: number, end: number, step: number): LineChartPoint[] {
     const last = Math.max(0, Math.ceil((end - start) / step) - 1);
     const intervals = new Map<number, {sum: number; count: number}>();
-    for (const reading of visible) {
-        const index = Math.min(last, Math.floor((reading.date - start) / step));
+    for (const point of points) {
+        const index = Math.min(last, Math.floor((point.x - start) / step));
         const bucket = intervals.get(index) ?? {sum: 0, count: 0};
-        bucket.sum += reading.rate;
+        bucket.sum += point.y;
         bucket.count++;
         intervals.set(index, bucket);
     }

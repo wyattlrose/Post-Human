@@ -109,6 +109,21 @@ singleton.setData([{id: 'awake', points: []}, {id: 'asleep', points: [{x: 100000
 assert.deepEqual(singleton.seriesLayer.children[0].children.map(child => child.tag), ['path', 'circle']);
 singleton.setData([{id: 'awake', points: [{x: 1000000, y: 72}, {x: 1100000, y: 74}]}]);
 assert.deepEqual(singleton.seriesLayer.children[0].children.map(child => child.tag), ['path']);
+const threshold = new LineChart(new Element('container'), {showPoints: false, showPointsBelow: 14});
+const pointList = count => Array.from({length: count}, (_, index) => ({x: 1000000 + index * 1000, y: index}));
+threshold.setData(pointList(13));
+resize([{contentRect: {width: 700, height: 300}}]);
+assert.equal(threshold.seriesLayer.children[0].children.filter(child => child.tag === 'circle').length, 13);
+threshold.setData(pointList(14));
+assert.equal(threshold.seriesLayer.children[0].children.filter(child => child.tag === 'circle').length, 0);
+threshold.setData([{id: 'a', points: pointList(7)}, {id: 'b', points: pointList(7)}]);
+assert.ok(threshold.seriesLayer.children.every(group => group.children.filter(child => child.tag === 'circle').length === 0));
+threshold.setData(pointList(1));
+assert.equal(threshold.seriesLayer.children[0].children.filter(child => child.tag === 'circle').length, 1);
+const always = new LineChart(new Element('container'), {showPoints: true, showPointsBelow: 14});
+always.setData(pointList(15));
+resize([{contentRect: {width: 700, height: 300}}]);
+assert.equal(always.seriesLayer.children[0].children.filter(child => child.tag === 'circle').length, 15);
 const intervalStart = new Date(2026, 2, 1, 12).getTime() / 1000;
 const intervalEnd = intervalStart + 15 * 86400;
 const intervalBar = new BarChart(new Element('container'));
@@ -120,7 +135,7 @@ const intervalData = nutritionSeries([
 intervalBar.setData(intervalData);
 resize([{contentRect: {width: 700, height: 300}}]);
 const intervalLabels = intervalBar.xAxis.children;
-assert.deepEqual(intervalLabels.map(label => label.children[0]), dateTicks(intervalStart, intervalEnd).map(formatDate));
+assert.deepEqual(intervalLabels.map(label => label.children[0]), dateTicks(intervalStart, intervalEnd).map(value => formatDate(value).slice(0, 5)));
 const alignedLine = new LineChart(new Element('container'));
 alignedLine.setXDomain([intervalStart, intervalEnd]);
 resize([{contentRect: {width: 700, height: 300}}]);
@@ -145,9 +160,21 @@ const defaultBar = new BarChart(new Element('container'));
 assert.equal(defaultBar.getXTicks(intervalStart, intervalEnd)[0].position, intervalStart);
 const effortStart = new Date(2026, 11, 14).getTime() / 1000;
 const effortEnd = effortStart + 7 * 86400;
-assert.deepEqual(dateTicks(effortStart, effortEnd).map(formatDate), ['14-12-26', '21-12-26']);
+assert.deepEqual(dateTicks(effortStart, effortEnd).map(formatDate),
+    ['14-12-26', '15-12-26', '16-12-26', '17-12-26', '18-12-26', '19-12-26', '20-12-26', '21-12-26']);
 assert.deepEqual(intervalBar.getXTicks(effortStart, effortEnd).map(tick => formatDate(tick.value)),
-    ['14-12-26', '21-12-26']);
+    dateTicks(effortStart, effortEnd).map(formatDate));
+assert.equal(dateTicks(effortStart, effortStart + 14 * 86400).length, 15);
+assert.equal(dateTicks(effortStart, effortStart + 14 * 86400 + 1).length, 3);
+for (const Type of [LineChart, BarChart, RangeBarChart, DumbbellChart]) {
+    const sample = new Type(new Element('container'));
+    sample.setData([{x: effortStart, y: 1, yEnd: 2}]);
+    resize([{contentRect: {width: 700, height: 300}}]);
+    sample.setXDomain([effortStart, effortStart + 181 * 86400]);
+    assert.ok(sample.xAxis.children.every(label => /^\d{2}-\d{2}$/.test(label.children[0])));
+    sample.setXDomain([effortStart, effortStart + 182 * 86400]);
+    assert.ok(sample.xAxis.children.every(label => /^\d{2}-\d{2}-\d{2}$/.test(label.children[0])));
+}
 assert.equal(intervalBar.getXTicks(effortStart, effortStart + 84 * 86400).length <= 14, true);
 const wideBar = new BarChart(new Element('container'));
 wideBar.setXDomain([effortStart, effortEnd]);
@@ -294,7 +321,8 @@ assert.deepEqual(emptySleep.scales.x.domain, [shortStart, shortEnd]);
 assert.deepEqual(emptySleep.scales.y.domain, [0, 24]);
 assert.deepEqual(emptySleep.yAxis.children.map(label => label.children[0]),
     ['12 PM', '3 PM', '6 PM', '9 PM', '12 AM', '3 AM', '6 AM', '9 AM', '12 PM']);
-assert.deepEqual(emptySleep.xAxis.children.map(label => label.children[0]), ['14-12-26', '21-12-26']);
+assert.deepEqual(emptySleep.xAxis.children.map(label => label.children[0]),
+    ['14-12', '15-12', '16-12', '17-12', '18-12', '19-12', '20-12', '21-12']);
 assert.equal(emptySleep.legend.hidden, false);
 assert.deepEqual(emptySleep.legend.children.map(item => item.children[1]),
     ['Light', 'Deep', 'REM', 'Manual', 'Time in Bed']);

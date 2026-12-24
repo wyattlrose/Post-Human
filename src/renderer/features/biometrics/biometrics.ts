@@ -170,6 +170,7 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
         yMinimumUnitInterval: 1,
         yAxisPadding: true,
         showPoints: false,
+        showPointsBelow: 14,
         onRender: renderEffortMarkers
     });
     cleanupActions.push(() => chart.destroy());
@@ -208,8 +209,8 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
         secondValueLabel: 'Diastolic'
     });
     cleanupActions.push(() => pressureChart.destroy());
-    const heartRateChart = new LineChart($('.biometrics-heart-rate-chart'), {
-        timingLabel: 'heart rate',
+    const awakeHeartRateChart = new LineChart($('.biometrics-awake-heart-rate-chart'), {
+        timingLabel: 'awake heart rate',
         yAxisWidth: CHART_Y_AXIS_WIDTH,
         yMinimumUnitInterval: 10,
         yDecimalPlaces: 0,
@@ -223,7 +224,21 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
         ],
         tooltipUnit: 'bpm'
     });
-    cleanupActions.push(() => heartRateChart.destroy());
+    const asleepHeartRateChart = new LineChart($('.biometrics-asleep-heart-rate-chart'), {
+        timingLabel: 'asleep heart rate',
+        yAxisWidth: CHART_Y_AXIS_WIDTH,
+        yMinimumUnitInterval: 10,
+        yDecimalPlaces: 0,
+        yAxisPadding: true,
+        showPoints: false,
+        showLegend: true,
+        horizontalGuides: [
+            {value: 40, color: 'var(--chart-pressure-healthy-color)'},
+            {value: 60, color: 'var(--chart-pressure-elevated-color)'}
+        ],
+        tooltipUnit: 'bpm'
+    });
+    cleanupActions.push(() => awakeHeartRateChart.destroy(), () => asleepHeartRateChart.destroy());
     const measurementCharts: Array<{key: MeasurementKey; chart: LineChart}> = [];
     let measurementInput: MeasurementInput | null = null;
     if (page === 'measurements') {
@@ -270,7 +285,8 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
     addStatus('nutrition', $('.biometrics-nutrition-chart'));
     addStatus('sleep', $('.biometrics-sleep-chart'));
     addStatus('bloodPressure', $('.biometrics-blood-pressure-chart'));
-    addStatus('heartRate', $('.biometrics-heart-rate-chart'));
+    addStatus('heartRate', $('.biometrics-awake-heart-rate-chart'));
+    addStatus('heartRate', $('.biometrics-asleep-heart-rate-chart'));
     for (const {chart: measurementChart} of measurementCharts) {
         addStatus('measurements', measurementChart.element.parentElement!);
     }
@@ -343,7 +359,7 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
     function renderEffortMarkers(c: LineChart) {
         c.overlay.replaceChildren();
         effortLabels.replaceChildren();
-        const otherCharts = [nutritionChart, sleepChart, pressureChart, heartRateChart];
+        const otherCharts = [nutritionChart, sleepChart, pressureChart, awakeHeartRateChart, asleepHeartRateChart];
         otherCharts.forEach(other => other.overlay.querySelectorAll('.biometrics-effort-indicator').forEach(node => node.remove()));
         if (!currentRange || view.kind !== 'period') {
             return;
@@ -475,7 +491,10 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
     function renderHeartRate(start: number, end: number) {
         if (!sleepLoaded || !heartRateLoaded) return;
         const series = timed('heart rate classify and aggregate', () => heartRateSeries(heartRate, sleepRecords, start, end));
-        timed('heart rate setData', () => heartRateChart.setData(series));
+        timed('heart rate setData', () => {
+            awakeHeartRateChart.setData(series.awake);
+            asleepHeartRateChart.setData(series.asleep);
+        });
         setStatus('heartRate', '');
     }
 
@@ -503,7 +522,8 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
         nutritionChart.setXDomain([start, end]);
         sleepChart.setXDomain([start, end]);
         pressureChart.setXDomain([start, end]);
-        heartRateChart.setXDomain([start, end]);
+        awakeHeartRateChart.setXDomain([start, end]);
+        asleepHeartRateChart.setXDomain([start, end]);
         renderWeight(start, end);
         renderNutrition(start, end);
         renderSleep(start, end);

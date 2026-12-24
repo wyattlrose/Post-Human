@@ -16,9 +16,18 @@ export function clampDateRange(start: number, end: number, anchor: 'start' | 'en
     return anchor === 'start' ? [lower, lower + span] : [upper - span, upper];
 }
 
-/** Returns fixed seven-day-multiple ticks, aiming for no more than fourteen intervals. */
+/** Daily local-date ticks for short ranges, otherwise fixed seven-day-multiple ticks. */
 export function dateTicks(min: number, max: number): number[] {
     if (min === max) return [min];
+    if (max - min <= 14 * DAY) {
+        const date = new Date(min * 1000);
+        const ticks: number[] = [];
+        while (date.getTime() / 1000 <= max + 1e-6) {
+            ticks.push(date.getTime() / 1000);
+            date.setDate(date.getDate() + 1);
+        }
+        return ticks;
+    }
     const weeks = Math.min(MAX_DATE_INTERVAL_DAYS / 7,
         Math.max(1, Math.ceil((max - min) / (TARGET_X_INTERVALS * WEEK) - 1e-9)));
     const step = weeks * WEEK;

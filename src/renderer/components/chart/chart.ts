@@ -20,6 +20,8 @@ export interface ChartSeries<Point extends ChartPoint = ChartPoint> {
     points: Point[];
     /** Extra class for styling (colour comes from CSS: `--lc-series-color`). */
     className?: string;
+    /** Break line segments when consecutive x values are farther apart than this. */
+    maxGap?: number;
 }
 
 type Content = string | Node;
@@ -310,7 +312,10 @@ export class Chart<Point extends ChartPoint = ChartPoint> {
             }));
         }
         this.renderAxisTicks(this.xAxis, xTicks.map(tick => tick.value), sx, 'x', h,
-            value => this.formatDate(value), xTicks.map(tick => tick.position));
+            value => {
+                const date = this.formatDate(value);
+                return xMax - xMin < 182 * DAY ? date.slice(0, 5) : date;
+            }, xTicks.map(tick => tick.position));
         this.logTiming('draw axes', axesStart);
 
         if (!isEmpty) {
