@@ -124,6 +124,15 @@ const always = new LineChart(new Element('container'), {showPoints: true, showPo
 always.setData(pointList(15));
 resize([{contentRect: {width: 700, height: 300}}]);
 assert.equal(always.seriesLayer.children[0].children.filter(child => child.tag === 'circle').length, 15);
+const annotation = new LineChart(new Element('container'), {showPoints: false, showPointsBelow: 14});
+annotation.setData([
+    {id: 'weight', points: pointList(13)},
+    {id: 'trend', points: [{x: 1000000, y: 10}, {x: 1012000, y: 11}], interactive: false, showPoints: false}
+]);
+resize([{contentRect: {width: 700, height: 300}}]);
+assert.equal(annotation.seriesLayer.children[0].children.filter(child => child.tag === 'circle').length, 13);
+assert.equal(annotation.seriesLayer.children[1].children.filter(child => child.tag === 'circle').length, 0);
+assert.equal(annotation.nearestPoint(1000000).series.id, 'weight');
 const intervalStart = new Date(2026, 2, 1, 12).getTime() / 1000;
 const intervalEnd = intervalStart + 15 * 86400;
 const intervalBar = new BarChart(new Element('container'));

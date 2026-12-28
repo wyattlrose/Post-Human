@@ -41,7 +41,7 @@ app.whenReady().then(async () => {
                 'effort triangle is missing or has the wrong color');
             assert(effortLabel.style.getPropertyValue('--effort-pointer-x'), 'effort pointer position missing');
             const indicators = [...dashboard.querySelectorAll('.biometrics-effort-indicator')];
-            assert(indicators.length === 4, 'effort indicators missing from other charts');
+            assert(indicators.length === 5, 'effort indicators missing from other charts');
             assert(indicators.every(indicator => !indicator.textContent &&
                 indicator.style.left === effortLabel.style.left &&
                 indicator.style.getPropertyValue('--effort-pointer-x') === effortLabel.style.getPropertyValue('--effort-pointer-x') &&
@@ -60,7 +60,9 @@ app.whenReady().then(async () => {
             const sleepY = [...sleep.querySelectorAll('.lc-y-axis .lc-tick')].map(tick => tick.textContent);
             assert(sleepY.length === 9 && sleepY[0] === '12 PM' && sleepY[8] === '12 PM',
                 'empty sleep chart lost its fixed clock axis');
-            assert(sleep.querySelectorAll('.lc-x-axis .lc-tick').length === 2, 'empty effort sleep chart lost its date ticks');
+            assert(ticks('.biometrics-sleep-chart').length > 0 &&
+                JSON.stringify(ticks('.biometrics-sleep-chart')) === JSON.stringify(ticks('.biometrics-chart')),
+                'empty effort sleep chart lost its aligned date ticks');
             assert([...sleep.querySelectorAll('.lc-legend-item')].map(item => item.textContent).join(',') ===
                 'Light,Deep,REM,Manual,Time in Bed', 'empty effort sleep chart lost its detailed legend');
             assert(!sleep.querySelector('.rbc-range'), 'empty effort sleep chart drew unexpected bars');

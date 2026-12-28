@@ -15,6 +15,8 @@ export async function load(url, context, nextLoad) {
                 export const handlers = new Map();
                 export const ipcMain = {handle: (name, handler) => handlers.set(name, handler)};
                 export const shell = {openExternal: async () => {}};
+                export const protocol = {handle() {}};
+                export const net = {fetch: async () => {}};
                 export const windows = [];
                 export const BrowserWindow = {getAllWindows: () => windows};
             `

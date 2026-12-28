@@ -23,7 +23,7 @@ let zoom = 1;
 let panX = 0;
 let panY = 0;
 
-export async function loadPhotoEditor(): Promise<void> {
+export async function loadPhotoEditor(selection?: {poseId: number; date: number}): Promise<void> {
     const dashboard = document.getElementById('photo-editor-dashboard');
     const poseBtn = document.getElementById('editor-pose-select-btn') as HTMLButtonElement;
     const poseMenu = document.getElementById('editor-pose-select-dropdown') as HTMLDivElement;
@@ -50,7 +50,8 @@ export async function loadPhotoEditor(): Promise<void> {
 
     // Default to the pose with the most recent photo
     const latest = allPhotos.reduce<ProgressPhoto | null>((best, p) => (!best || p.date > best.date) ? p : best, null);
-    currentPoseId = latest?.poseId ?? allPoses[0]?.poseId ?? null;
+    const hasSelection = selection && allPhotos.some(photo => photo.poseId === selection.poseId && photo.date === selection.date);
+    currentPoseId = hasSelection ? selection.poseId : latest?.poseId ?? allPoses[0]?.poseId ?? null;
 
     if (!editorInitialized) {
         setupLandmarkDragging();
@@ -61,7 +62,7 @@ export async function loadPhotoEditor(): Promise<void> {
     }
 
     renderPosePicker(poseMenu);
-    selectPose(currentPoseId, dateMenu);
+    selectPose(currentPoseId, dateMenu, hasSelection ? selection.date : undefined);
 }
 
 // Distinct upload dates for a pose, most recent first
@@ -70,7 +71,7 @@ function getPoseDates(poseId: number | null): number[] {
     return [...dates].sort((a, b) => b - a);
 }
 
-function selectPose(poseId: number | null, dateMenu: HTMLDivElement): void {
+function selectPose(poseId: number | null, dateMenu: HTMLDivElement, preferredDate?: number): void {
     currentPoseId = poseId;
     const pose = allPoses.find(p => p.poseId === poseId);
     poseDropdown?.setLabel(pose ? pose.poseName : 'Select Pose');
@@ -79,7 +80,7 @@ function selectPose(poseId: number | null, dateMenu: HTMLDivElement): void {
 
     const dates = getPoseDates(poseId);
     renderDatePicker(dateMenu, dates);
-    selectDate(dates[0] ?? null);
+    selectDate(preferredDate !== undefined && dates.includes(preferredDate) ? preferredDate : dates[0] ?? null);
 }
 
 function selectDate(date: number | null): void {

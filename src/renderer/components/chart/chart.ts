@@ -22,6 +22,10 @@ export interface ChartSeries<Point extends ChartPoint = ChartPoint> {
     className?: string;
     /** Break line segments when consecutive x values are farther apart than this. */
     maxGap?: number;
+    /** Whether this series participates in point hover and automatic marker thresholds. */
+    interactive?: boolean;
+    /** Override point-marker visibility for this series. */
+    showPoints?: boolean;
 }
 
 type Content = string | Node;
@@ -225,7 +229,7 @@ export class Chart<Point extends ChartPoint = ChartPoint> {
     protected nearestPoint(x: number): {series: ChartSeries<Point>; point: Point} | null {
         let best: {series: ChartSeries<Point>; point: Point} | null = null;
         for (const series of this.series) {
-            if (!series.points.length) continue;
+            if (!series.points.length || series.interactive === false) continue;
             const point = series.points[nearestIndex(series.points, x)];
             if (!best || Math.abs(point.x - x) < Math.abs(best.point.x - x)) best = {series, point};
         }

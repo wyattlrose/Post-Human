@@ -33,12 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         iconContainer.id = item.id;
 
-        iconContainer.addEventListener('click', () => {
-            console.log(`Navigating to ${item.name}`);
-            switchDashboard(item.id);
-            document.querySelectorAll('.sidebar-icon').forEach(i => i.classList.remove('active'));
-            iconContainer.classList.add('active');
-        });
+        iconContainer.addEventListener('click', () => navigate(item.id));
 
         return iconContainer;
     };
@@ -59,7 +54,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (firstIcon) firstIcon.click();
     }, 100);
 
-    function switchDashboard(id: string) {
+    function navigate(id: string, photoSelection?: {poseId: number; date: number}) {
+        document.querySelectorAll('.sidebar-icon').forEach(icon => icon.classList.toggle('active', icon.id === id));
         cleanupIntegrations();
         cleanupBiometrics();
         cleanupSettings();
@@ -82,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (id === 'dash-photos') {
             loadProgressPhotos();
         } else if (id === 'dash-photo-editor') {
-            loadPhotoEditor();
+            void loadPhotoEditor(photoSelection);
         } else if (id === 'dash-biometrics') {
             loadBiometrics();
         } else if (id === 'dash-measurements') {
@@ -97,6 +93,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     document.body.prepend(sidebar);
+    document.addEventListener('photo-upload-saved', event => {
+        const selection = (event as CustomEvent<{poseId: number; date: number}>).detail;
+        navigate('dash-photo-editor', selection);
+    });
     // Start after the renderer is ready so priority requests can be shown on any page.
     requestAnimationFrame(() => void syncWithingsOnStartup());
 });

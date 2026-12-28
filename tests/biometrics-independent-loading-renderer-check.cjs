@@ -21,7 +21,7 @@ app.whenReady().then(async () => {
                 getBiometricHeartRate: () => defer('heartRate'),
                 getBiometricMeasurements: () => defer('measurements'),
                 getBiometricEfforts: async () => [], getEffortTypes: async () => [],
-                getSettings: async () => ({}),
+                getSettings: async () => ({biometrics: {height: 180}}),
                 onBiometricDataChanged: callback => { notify = callback; return () => { unsubscribed = true; }; }
             };
             const {loadBiometrics, cleanupBiometrics} = await import('../../dist/src/renderer/features/biometrics/biometrics.js');
@@ -38,6 +38,12 @@ app.whenReady().then(async () => {
             assert(!status('sleep-chart').hidden && !status('awake-heart-rate-chart').hidden &&
                 !status('asleep-heart-rate-chart').hidden,
                 'sleep or heart rate finished before sleep classification data');
+            assert(dashboard.querySelector('.biometrics-tdee-value').textContent === 'Loading…',
+                'computed value finished before nutrition loaded');
+            assert(dashboard.querySelector('.biometrics-weight-change-value').textContent === 'Insufficient data',
+                'weight change should not wait for nutrition');
+            assert(dashboard.querySelector('.biometrics-bmi-value').textContent === '23.1',
+                'BMI should use the latest weight and saved height without waiting for nutrition');
             assert(dashboard.querySelector('.biometrics-chart .lc-line'), 'weight did not render while sleep was pending');
             notify('weight');
             notify('weight');
@@ -54,6 +60,8 @@ app.whenReady().then(async () => {
             await loaded;
             await tick();
             assert(status('nutrition-chart').textContent.includes('Could not load'), 'query failure was not reported');
+            assert(dashboard.querySelector('.biometrics-tdee-value').textContent === 'Could not load data.',
+                'computed value did not report an input failure');
             assert(status('awake-heart-rate-chart').hidden && status('asleep-heart-rate-chart').hidden,
                 'heart rate did not finish after sleep loaded');
             assert(dashboard.isConnected, 'dashboard removed during the test');
@@ -76,6 +84,28 @@ app.whenReady().then(async () => {
             requests.nutrition[1].resolve([]);
             await tick();
             assert(status('nutrition-chart').hidden, 'successful retry did not clear error');
+            assert(dashboard.querySelector('.biometrics-tdee-value').textContent === 'Insufficient data',
+                'computed value did not recover after nutrition retry');
+            notify('nutrition');
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            requests.nutrition[2].resolve([{date: Date.UTC(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate()) / 1000,
+                energy: 2200, protein: null, fat: null, carbs: null}]);
+            notify('weight');
+            requests.weight[3].resolve([{date, weight: 80}, {date: now - 60, weight: 80}]);
+            await tick();
+            assert(dashboard.querySelector('.biometrics-tdee-value').textContent === '2200 kcal/day',
+                'computed value did not update from weight and recorded energy');
+            assert(dashboard.querySelector('.biometrics-weight-change-value').textContent === '0.00 kg/week',
+                'weekly weight trend was not displayed');
+            assert(dashboard.querySelector('.biometrics-bmi-value').textContent === '24.7',
+                'BMI was not updated with the latest weight');
+            assert(dashboard.querySelector('.biometrics-bmi-detail').textContent.includes('180 cm'),
+                'BMI did not show the height used');
+            assert(dashboard.querySelector('.biometrics-chart .biometrics-weight-trend .lc-line'),
+                'weight regression line was not displayed');
+            assert(dashboard.querySelector('.biometrics-tdee-detail').textContent.includes('1/28 intake days'),
+                'computed value did not show intake coverage');
             cleanupBiometrics();
             assert(unsubscribed, 'notifications not unsubscribed');
         })()`);

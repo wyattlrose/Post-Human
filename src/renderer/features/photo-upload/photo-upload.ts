@@ -230,6 +230,7 @@ async function save(): Promise<void> {
         pending = [];
         await refreshData();
         setStatus(`Saved ${count} photo${count === 1 ? '' : 's'}.`);
+        document.dispatchEvent(new CustomEvent('photo-upload-saved', {detail: {poseId, date}}));
     } catch (error) {
         console.error('Failed to save photos:', error);
         setStatus('Save failed.');

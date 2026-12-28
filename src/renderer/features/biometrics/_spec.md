@@ -60,10 +60,24 @@ editing that efforts settings.
 
 Show markers for every displayed weight reading when fewer than 14 readings are in the selected
 range; otherwise hide markers except for isolated readings and hover highlights.
+Show a distinct dashed 28-day linear-regression trend, clipped to the visible date range. The fit
+uses the same current 28-day weight window as TDEE, and is absent when the selected range does not
+overlap that window or fewer than two distinct weight timestamps are available. It is not a
+measurement and does not participate in point hover or the weight marker threshold.
 
 Below the header, arrange the six charts in two equal-width columns and three rows. The left column
 contains Weight, Nutrition, and Sleep; the right column contains Blood Pressure, Awake Heart Rate,
 and Asleep Heart Rate. Use compact chart titles and no subtitles or chart descriptions.
+
+Below the charts, show a Computed Values panel, initially containing a TDEE estimate and its data
+coverage as specified in `tdee/_spec.md`. Recompute after weight or nutrition data loads or changes,
+independently of the selected chart range. Show loading, unavailable, and data-load error states.
+Also show the fitted 28-day weight slope as signed kg/week, using weight data independently of
+nutrition and reporting its own loading, error, and insufficient-data states.
+Show current BMI to one decimal place using the latest non-future weight (kg) and the saved height
+(cm), independent of the chart date range and nutrition. Include the weight date and height, and
+show loading, load-error, or insufficient-data states when the inputs are unavailable or invalid.
+The panel is not shown on the Measurements page.
 
 All charts use the same 56px minimum y-axis column width and shared right-side legend column so their plot areas and shared time axes align. Legends sit to the
 right of plots, ordered vertically.

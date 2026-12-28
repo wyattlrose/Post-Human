@@ -168,10 +168,10 @@ export const registerBiometricsIpc = () => {
     ipcMain.handle('get-biometric-nutrition', async (): Promise<BiometricNutrition[]> => {
         try {
             return timedRows('get-biometric-nutrition', () => {
-                const rows = db.prepare('select date, PROTEIN, FAT, CARB from NUTRITION order by date').all() as {
-                    DATE: number; PROTEIN: number | null; FAT: number | null; CARB: number | null;
+                const rows = db.prepare('select date, ENERGY, PROTEIN, FAT, CARB from NUTRITION order by date').all() as {
+                    DATE: number; ENERGY: number | null; PROTEIN: number | null; FAT: number | null; CARB: number | null;
                 }[];
-                return rows.map(row => ({date: row.DATE, protein: row.PROTEIN, fat: row.FAT, carbs: row.CARB}));
+                return rows.map(row => ({date: row.DATE, energy: row.ENERGY, protein: row.PROTEIN, fat: row.FAT, carbs: row.CARB}));
             });
         } catch (error) {
             console.error('Error fetching biometric nutrition:', error);

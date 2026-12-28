@@ -16,6 +16,9 @@ import {heartRateSeries} from './heart-rate.js';
 import {CHART_HEIGHT_DEFAULT, validChartHeight} from '../../../shared/biometrics-chart-settings.js';
 import {MEASUREMENTS} from '../../../shared/measurements.js';
 import {MeasurementInput} from './measurements/measurement-input.js';
+import {calculateTdee} from './tdee/tdee.js';
+import {weightRegression, regressionWeightAt} from './tdee/weight-regression.js';
+import {currentBmi} from './bmi.js';
 
 type Period = 'L' | '12M' | '6M' | '3M';
 type View = {kind: 'period'; period: Period} | {kind: 'effort'; effortId: number};
@@ -150,6 +153,10 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
     let sleepRecords: BiometricSleep[] = [];
     let sleepLoaded = false;
     let heartRateLoaded = false;
+    let weightLoaded = false, nutritionLoaded = false;
+    let weightFailed = false, nutritionFailed = false;
+    let profileHeight: number | undefined;
+    let settingsLoaded = false, settingsFailed = false;
     let currentRange: [number, number] | null = null;
     let efforts: BiometricEffort[] = []; // sorted by start date
     let effortTypes: EffortType[] = [];
@@ -171,6 +178,7 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
         yAxisPadding: true,
         showPoints: false,
         showPointsBelow: 14,
+        showLegend: true,
         onRender: renderEffortMarkers
     });
     cleanupActions.push(() => chart.destroy());
@@ -464,11 +472,68 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
     }
 
     function renderWeight(start: number, end: number) {
-        timed('weight update', () => chart.setData(points.filter(p => p.x >= start && p.x <= end)));
+        const regression = weightRegression(points, nowSeconds()).regression;
+        const left = Math.max(start, regression?.start ?? end);
+        const right = Math.min(end, regression?.end ?? start);
+        const trend = regression && left < right ? [
+            {x: left, y: regressionWeightAt(regression, left)},
+            {x: right, y: regressionWeightAt(regression, right)}
+        ] : [];
+        timed('weight update', () => chart.setData([
+            {id: 'weight', label: 'Weight', points: points.filter(p => p.x >= start && p.x <= end)},
+            {id: 'weight-trend', label: '28-day trend', className: 'biometrics-weight-trend',
+                points: trend, interactive: false, showPoints: false}
+        ]));
     }
 
     function renderNutrition(start: number, end: number) {
         timed('nutrition update', () => nutritionChart.setData(nutritionSeries(nutrition, start, end)));
+    }
+
+    function renderComputedValues() {
+        const bmi = $<HTMLElement>('.biometrics-bmi-value');
+        const bmiDetail = $<HTMLElement>('.biometrics-bmi-detail');
+        if (weightFailed || settingsFailed) {
+            bmi.textContent = 'Could not load data.';
+            bmiDetail.textContent = '';
+        } else if (!weightLoaded || !settingsLoaded) {
+            bmi.textContent = 'Loading…';
+            bmiDetail.textContent = '';
+        } else {
+            const result = currentBmi(points, profileHeight, nowSeconds());
+            bmi.textContent = result ? result.value.toFixed(1) : 'Insufficient data';
+            bmiDetail.textContent = result ? `Weight recorded ${formatDate(result.date)} · Height ${profileHeight} cm` :
+                'A valid height in Settings and a weight reading are required.';
+        }
+        const change = $<HTMLElement>('.biometrics-weight-change-value');
+        const changeDetail = $<HTMLElement>('.biometrics-weight-change-detail');
+        if (weightFailed) {
+            change.textContent = 'Could not load data.';
+            changeDetail.textContent = '';
+        } else if (!weightLoaded) {
+            change.textContent = 'Loading…';
+            changeDetail.textContent = '';
+        } else {
+            const {regression, count} = weightRegression(points, nowSeconds());
+            const rate = regression ? regression.slopePerDay * 7 : null;
+            const rounded = rate === null ? null : Math.round(rate * 100) / 100;
+            change.textContent = rounded === null ? 'Insufficient data' :
+                `${rounded > 0 ? '+' : ''}${(Object.is(rounded, -0) ? 0 : rounded).toFixed(2)} kg/week`;
+            changeDetail.textContent = `Last 28 days · ${count} weight readings`;
+        }
+        const value = $<HTMLElement>('.biometrics-tdee-value');
+        const detail = $<HTMLElement>('.biometrics-tdee-detail');
+        if (weightFailed || nutritionFailed) {
+            value.textContent = 'Could not load data.';
+            detail.textContent = '';
+        } else if (!weightLoaded || !nutritionLoaded) {
+            value.textContent = 'Loading…';
+            detail.textContent = '';
+        } else {
+            const estimate = calculateTdee(points, nutrition, nowSeconds());
+            value.textContent = estimate.kcalPerDay === null ? 'Insufficient data' : `${Math.round(estimate.kcalPerDay)} kcal/day`;
+            detail.textContent = `Last 28 days · ${estimate.intakeDays}/28 intake days · ${estimate.weightReadings} weight readings`;
+        }
     }
 
     function renderSleep(start: number, end: number) {
@@ -586,11 +651,15 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
             if (!isCurrent()) return;
             before = earliestData();
             points = rows.map(row => ({x: row.date, y: row.weight})).sort((a, b) => a.x - b.x);
+            weightLoaded = true;
+            weightFailed = false;
         } else if (kind === 'nutrition') {
             const rows = await timedQuery(kind, () => window.api.getBiometricNutrition());
             if (!isCurrent()) return;
             before = earliestData();
             nutrition = rows;
+            nutritionLoaded = true;
+            nutritionFailed = false;
         } else if (kind === 'bloodPressure') {
             const rows = await timedQuery(kind, () => window.api.getBiometricBloodPressure());
             if (!isCurrent()) return;
@@ -618,6 +687,7 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
             sleepLoaded = true;
         }
         if (kind !== 'heartRate') setStatus(kind, '');
+        if (kind === 'weight' || kind === 'nutrition') renderComputedValues();
         if (!currentRange) return;
         // Lifetime's shared x domain changes if the earliest record changes; keep all axes aligned.
         const lifetimeChanged = view.kind === 'period' && view.period === 'L' &&
@@ -646,6 +716,9 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
       } catch (error) {
         if (isCurrent()) {
             setStatus(kind, 'Could not load data.');
+            if (kind === 'weight') weightFailed = true;
+            if (kind === 'nutrition') nutritionFailed = true;
+            if (kind === 'weight' || kind === 'nutrition') renderComputedValues();
             if (kind === 'sleep' && !sleepLoaded) setStatus('heartRate', 'Could not load sleep data.');
         }
         throw error;
@@ -657,27 +730,39 @@ export async function loadBiometrics(page: 'biometrics' | 'measurements' = 'biom
     refreshQueue.start();
     const kinds: BiometricDataKind[] = ['weight', 'nutrition', 'sleep', 'bloodPressure', 'heartRate', 'measurements'];
     const loads = kinds.map(kind => refreshQueue.mark(kind));
-    const metadata = Promise.all([
-        timedQuery('efforts', () => window.api.getBiometricEfforts()),
-        timedQuery('effort types', () => window.api.getEffortTypes()),
-        timedQuery('settings', () => window.api.getSettings())
-    ]).then(([effortRows, typeRows, settings]) => {
+    const settingsLoad = timedQuery('settings', () => window.api.getSettings()).then(settings => {
         if (disposed) return;
+        settingsLoaded = true;
+        profileHeight = settings.biometrics?.height;
         savedTitles = settings.biometrics?.showTitles !== false;
         const height = settings.biometrics?.chartHeight;
         savedHeight = validChartHeight(height) ? height : CHART_HEIGHT_DEFAULT;
         applyDisplaySettings();
         showTitles.disabled = chartHeight.disabled = false;
+        renderComputedValues();
+    }).catch(error => {
+        if (!disposed) {
+            settingsFailed = true;
+            renderComputedValues();
+            console.error('Could not load biometric settings:', error);
+            displayStatus.textContent = 'Could not load chart settings.';
+        }
+    });
+    const metadata = Promise.all([
+        timedQuery('efforts', () => window.api.getBiometricEfforts()),
+        timedQuery('effort types', () => window.api.getEffortTypes())
+    ]).then(([effortRows, typeRows]) => {
+        if (disposed) return;
         efforts = effortRows;
         effortTypes = typeRows;
         render();
     }).catch(error => {
         if (!disposed) {
-            console.error('Could not load biometric settings or efforts:', error);
-            displayStatus.textContent = 'Could not load chart settings or efforts.';
+            console.error('Could not load biometric efforts:', error);
+            displayStatus.textContent = 'Could not load efforts.';
         }
     });
-    await Promise.all([...loads, metadata]);
+    await Promise.all([...loads, metadata, settingsLoad]);
 }
 
 export function cleanupBiometrics(): void {

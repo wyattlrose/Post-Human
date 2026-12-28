@@ -140,6 +140,7 @@ export interface BiometricHeartRate {
 export interface BiometricNutrition {
     /** Calendar date represented as midnight UTC, in Unix seconds. */
     date: number;
+    energy: number | null;
     protein: number | null;
     fat: number | null;
     carbs: number | null;

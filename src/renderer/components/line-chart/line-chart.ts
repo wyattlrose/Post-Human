@@ -33,7 +33,7 @@ export class LineChart extends Chart {
 
     protected renderSeries(sx: Scale, sy: Scale) {
         const showPoints = this.options.showPoints ||
-            this.series.reduce((count, series) => count + series.points.length, 0) < this.showPointsBelow;
+            this.series.reduce((count, series) => count + (series.interactive === false ? 0 : series.points.length), 0) < this.showPointsBelow;
         this.series.forEach(s => {
             if (!s.points.length) return;
             const g = this.createSeriesGroup(s);
@@ -43,7 +43,8 @@ export class LineChart extends Chart {
             g.appendChild(createSvg('path', {d, class: 'lc-line'}));
             // Isolated move commands are invisible without a marker.
             s.points.forEach((p, i) => {
-                if (showPoints || (disconnected(i) && (i === s.points.length - 1 || disconnected(i + 1)))) {
+                if ((s.showPoints ?? showPoints) ||
+                    (s.showPoints !== false && disconnected(i) && (i === s.points.length - 1 || disconnected(i + 1)))) {
                     g.appendChild(createSvg('circle', {class: 'lc-point', cx: sx(p.x), cy: sy(p.y), r: 2.5}));
                 }
             });
@@ -62,7 +63,7 @@ export class LineChart extends Chart {
         if (!best) return;
         const targetX = best.point.x;
         const hovers: LineChartHover[] = this.series
-            .filter(s => s.points.length)
+            .filter(s => s.points.length && s.interactive !== false)
             .map(s => ({series: s, point: s.points[nearestIndex(s.points, targetX)]}))
             .filter(hv => hv.point.x === targetX);
 

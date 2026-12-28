@@ -33,6 +33,8 @@ The chart consists of a y-axis on the left, the plot area, an x-axis along the b
 - `showPointsBelow` optionally shows all point markers when the total number of supplied points
   across series is strictly below the configured threshold, even if `showPoints` is false.
   `showPoints: true` continues to show all points regardless of the threshold.
+- A non-interactive series is excluded from point hover and the marker threshold. A per-series
+  `showPoints: false` suppresses its markers, including isolated points.
 
 #### Color palette
 
